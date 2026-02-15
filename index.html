@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Based Detection of Microplastics in Water</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Leaflet.js for interactive map -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">🌊 MicroPlastic AI</div>
+            <ul class="nav-menu">
+                <li><a href="#" onclick="showPage('home')">Home</a></li>
+                <li><a href="#" onclick="showPage('analyze')">Analyze</a></li>
+                <li><a href="#" onclick="showPage('dashboard')">Map Dashboard</a></li>
+                <li><a href="#" onclick="showPage('about')">About</a></li>
+            </ul>
+            <div class="nav-actions">
+               
+            </div>
+        </div>
+    </nav>
+
+    <!-- HOME PAGE -->
+    <div id="home" class="page active">
+        <section class="hero">
+            <div class="hero-content">
+                <h1>AI-Based Detection of Microplastics in Water</h1>
+                <p class="subtitle">Leveraging artificial intelligence to identify microplastic contamination in water samples</p>
+                <p class="description">
+                    Microplastics are tiny plastic particles that pollute our oceans and freshwater systems. This tool uses AI image analysis 
+                    to detect their presence in water samples, helping us understand and combat water pollution.
+                </p>
+                <button class="cta-button" onclick="showPage('analyze')">Analyze Water Sample</button>
+            </div>
+            <div class="hero-image">
+                <div class="water-icon">💧</div>
+            </div>
+        </section>
+
+        <!-- Quick Stats -->
+        <section class="stats">
+            <div class="stat-box">
+                <h3>Samples Analyzed</h3>
+                <p class="stat-number" id="totalSamples">0</p>
+            </div>
+            <div class="stat-box">
+                <h3>Contaminated</h3>
+                <p class="stat-number contaminated" id="contaminatedSamples">0</p>
+            </div>
+            <div class="stat-box">
+                <h3>Clean</h3>
+                <p class="stat-number clean" id="cleanSamples">0</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- ANALYZE PAGE -->
+    <div id="analyze" class="page">
+        <div class="container">
+            <h2>Water Sample Analysis</h2>
+            <p class="page-subtitle">Upload an image of your water sample for AI analysis</p>
+
+            <div class="analyze-container">
+                <!-- Upload Section -->
+                <div class="upload-section">
+                    <h3>Step 1: Upload Water Sample Image</h3>
+                    <div class="upload-box" id="uploadBox" role="button" tabindex="0" aria-label="Upload or drag and drop images">
+                        <input type="file" id="imageInput" accept=".jpg,.jpeg,.png" multiple style="display:none;">
+                        <div class="upload-placeholder">
+                            <p class="upload-icon">📸</p>
+                            <p>Click to upload or drag & drop</p>
+                            <p class="upload-hint">JPG or PNG (Max 5MB each, unlimited images)</p>
+                        </div>
+                    </div>
+                    <div id="imagePreview" class="image-preview" style="display:none;">
+                        <img id="previewImg" src="" alt="Preview">
+                        <button class="btn-secondary" onclick="clearImage()">Change Image</button>
+                    </div>
+                </div>
+
+                <!-- Location Section -->
+                <div class="location-section">
+                    <h3>Step 2: Sample Location</h3>
+                    <button class="btn-primary" id="getLocationBtn" onclick="getLocation()">📍 Get Current Location</button>
+                    <div id="locationDisplay" class="location-display" style="display:none;">
+                        <p><strong>Latitude:</strong> <span id="latDisplay"></span></p>
+                        <p><strong>Longitude:</strong> <span id="lonDisplay"></span></p>
+                    </div>
+                    <div id="locationError" class="error-message" style="display:none;"></div>
+                </div>
+
+                <!-- Analysis Section -->
+                <div class="analysis-section">
+                    <h3>Step 3: Run Analysis</h3>
+                    <button class="btn-primary btn-analyze" id="analyzeBtn" onclick="analyzeImage()" disabled>
+                        🤖 Run AI Analysis
+                    </button>
+                    <div id="loadingIndicator" class="loading-indicator" style="display:none;">
+                        <div class="spinner"></div>
+                        <p>Analyzing water sample...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+                    <div id="resultsSection" class="results-section" style="display:none;" aria-live="polite">
+                <h3>Analysis Results</h3>
+                <div class="results-card">
+                    <div class="result-status">
+                        <p class="status-label">Detection Status:</p>
+                        <p id="detectionStatus" class="status-value" role="status" aria-live="assertive"></p>
+                    </div>
+                    <div class="result-confidence">
+                        <p class="confidence-label">Confidence Score:</p>
+                        <div class="confidence-bar">
+                            <div id="confidenceBar" class="confidence-fill"></div>
+                        </div>
+                        <p id="confidenceValue" class="confidence-text"></p>
+                    </div>
+                    <div class="result-metadata">
+                        <p><strong>Timestamp:</strong> <span id="resultTimestamp"></span></p>
+                        <p><strong>Location:</strong> <span id="resultLocation"></span></p>
+                    </div>
+                    <button class="btn-primary" onclick="saveAndViewDashboard()">📍 View on Map</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAP DASHBOARD PAGE -->
+    <div id="dashboard" class="page">
+        <div class="container">
+            <h2>Map Dashboard - Sample Locations</h2>
+            <p class="page-subtitle">View all analyzed water samples on an interactive map</p>
+            
+            <div class="dashboard-container">
+                <div id="map" style="width:100%; height:600px; border-radius:8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);"></div>
+                
+                <div class="legend">
+                    <h4>Legend</h4>
+                    <div class="legend-item">
+                        <span class="legend-color red"></span>
+                        <span>Microplastics Detected</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color green"></span>
+                        <span>No Microplastics</span>
+                    </div>
+                </div>
+
+                <div class="samples-list">
+                    <h4>Recent Analysis Results</h4>
+                    <div id="samplesList" class="samples-container">
+                        <p class="empty-message">No samples analyzed yet. Go to Analyze page to start!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT PAGE -->
+    <div id="about" class="page">
+        <div class="container">
+            <h2>About This Project</h2>
+            
+            <section class="about-section">
+                <h3>🌍 Problem Overview</h3>
+                <p>
+                    Microplastics are fragments of plastic smaller than 5 millimeters that have become a widespread environmental 
+                    pollutant. They originate from the breakdown of larger plastic items and the direct production of microbeads in 
+                    cosmetics and industrial processes. These particles have infiltrated our oceans, rivers, and even drinking water 
+                    supplies.
+                </p>
+                <p>
+                    <strong>Key Issues:</strong>
+                </p>
+                <ul>
+                    <li>Bioaccumulation in marine ecosystems and food chains</li>
+                    <li>Potential health risks to aquatic organisms and humans</li>
+                    <li>Difficulty in detection and monitoring with conventional methods</li>
+                    <li>Urgent need for rapid, scalable detection solutions</li>
+                </ul>
+            </section>
+
+            <section class="about-section">
+                <h3>🤖 How Our Solution Works</h3>
+                <p>
+                    This prototype demonstrates a feasible approach to detecting microplastics using AI-powered image analysis:
+                </p>
+                <ol>
+                    <li><strong>Image Capture:</strong> Users upload photographs of water samples</li>
+                    <li><strong>AI Analysis:</strong> Machine learning model analyzes the image to detect microplastic particles</li>
+                    <li><strong>Geolocation:</strong> Sample location is automatically captured using GPS</li>
+                    <li><strong>Result Mapping:</strong> Detection results are visualized on an interactive map</li>
+                    <li><strong>Data Persistence:</strong> Results are stored for trend analysis and monitoring</li>
+                </ol>
+                <p>
+                    <em>Note: This is a functional prototype. AI detection is simulated for demonstration purposes using confidence scoring.</em>
+                </p>
+            </section>
+
+            <section class="about-section">
+                <h3>💡 Social Impact & SDGs</h3>
+                <p>
+                    This initiative aligns with United Nations Sustainable Development Goals:
+                </p>
+                <div class="sdg-container">
+                    <div class="sdg-box">
+                        <h4>SDG 6: Clean Water & Sanitation</h4>
+                        <p>Ensuring universal access to clean water and protecting water quality through improved monitoring and detection</p>
+                    </div>
+                    <div class="sdg-box">
+                        <h4>SDG 14: Life Below Water</h4>
+                        <p>Protecting and restoring marine ecosystems by identifying and addressing microplastic pollution</p>
+                    </div>
+                </div>
+                <p>
+                    By making microplastic detection more accessible and rapid, we empower communities, governments, and 
+                    environmental organizations to make data-driven decisions about water quality and pollution prevention.
+                </p>
+            </section>
+
+            <section class="about-section">
+                <h3>🚀 Future Enhancements</h3>
+                <ul>
+                    <li><strong>Advanced AI Model:</strong> Integration with trained neural networks for more accurate detection</li>
+                    <li><strong>Mobile App:</strong> Native mobile application for field sampling and real-time analysis</li>
+                    <li><strong>IoT Sensors:</strong> Integration with water quality sensors for continuous monitoring</li>
+                    <li><strong>Cloud Integration:</strong> Centralized database for global microplastic monitoring</li>
+                    <li><strong>Public API:</strong> Open API for researchers and environmental organizations</li>
+                    <li><strong>Video Analysis:</strong> Real-time video stream processing for monitoring applications</li>
+                </ul>
+            </section>
+
+            <section class="about-section">
+                <h3>📊 Technical Implementation</h3>
+                <p>
+                    <strong>Technology Stack:</strong>
+                </p>
+                <ul>
+                    <li>Frontend: HTML5, CSS3, Vanilla JavaScript</li>
+                    <li>Mapping: Leaflet.js with OpenStreetMap</li>
+                    <li>Data Storage: Browser localStorage for prototype persistence</li>
+                    <li>AI Simulation: Rule-based confidence scoring algorithm</li>
+                    <li>Geolocation: HTML5 Geolocation API</li>
+                </ul>
+                <p>
+                    <em>This is a functional prototype demonstrating feasibility of AI-based microplastic detection using image input 
+                    and geo-tagged visualization. AI detection is simulated for demonstration purposes.</em>
+                </p>
+            </section>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 AI-Based Microplastics Detection Project | College Project for Environmental Technology</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
